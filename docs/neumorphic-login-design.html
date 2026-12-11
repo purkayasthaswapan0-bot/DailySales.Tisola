@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Tisola · Sign in</title>
+<meta name="claude:search" content="A modern neumorphic sign-in form with soft raised and inset shadows. It has email and password fields, a remember-me checkbox, a forgot-password link and a sign-in button, on a single centred card. Branded with the Tisola logo and a Team Tisola line. Works in light and dark mode. Pure HTML and CSS, like a soft UI login template.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e4e8ee; --hi:#ffffff; --lo:#b6bfcc;
+  --ink:#27303f; --muted:#556073; --accent:#3a57d6; --on-accent:#ffffff;
+  --raise:8px 8px 18px var(--lo),-8px -8px 18px var(--hi);
+  --raise-sm:5px 5px 11px var(--lo),-5px -5px 11px var(--hi);
+  --inset:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#262a33; --hi:#323843; --lo:#1a1d23;
+    --ink:#e9edf5; --muted:#a6b0c0; --accent:#8da2ff; --on-accent:#0f1320;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#262a33; --hi:#323843; --lo:#1a1d23;
+  --ink:#e9edf5; --muted:#a6b0c0; --accent:#8da2ff; --on-accent:#0f1320;
+  color-scheme:dark;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;min-height:100%;display:grid;place-items:center;padding:24px 16px;
+  background:var(--bg);color:var(--ink);
+  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  line-height:1.5;
+}
+.card{
+  width:100%;max-width:400px;padding:40px 32px 32px;border-radius:32px;
+  background:var(--bg);box-shadow:var(--raise);
+}
+.badge{
+  width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;
+  background:#fff;box-shadow:var(--raise-sm);
+}
+.badge img{width:66px;height:52px;display:block}
+.team{margin:0 0 8px;text-align:center;font-size:.78rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0;text-align:center;font-size:1.65rem;font-weight:800;letter-spacing:-.01em}
+.sub{margin:6px 0 28px;text-align:center;color:var(--muted);font-size:.95rem}
+.field{margin-bottom:20px}
+label.t{display:block;margin:0 0 8px 6px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.input{
+  display:flex;align-items:center;gap:12px;padding:0 18px;height:54px;border-radius:16px;
+  background:var(--bg);box-shadow:var(--inset);color:var(--muted);
+  transition:box-shadow .2s;
+}
+.input:focus-within{box-shadow:var(--inset),0 0 0 2px var(--accent);color:var(--accent)}
+.input svg{width:20px;height:20px;flex:none}
+.input input{
+  flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;
+  font:inherit;font-weight:500;color:var(--ink);
+}
+.input input::placeholder{color:var(--muted);opacity:.8}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 26px;font-size:.9rem}
+.check{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
+.check input{position:absolute;opacity:0;width:0;height:0}
+.box{
+  width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;
+  background:var(--bg);box-shadow:var(--raise-sm);transition:box-shadow .2s;color:transparent;
+}
+.box svg{width:14px;height:14px}
+.check input:checked+.box{box-shadow:var(--inset);color:var(--accent)}
+.check input:focus-visible+.box{outline:2px solid var(--accent);outline-offset:3px}
+a{color:var(--accent);font-weight:700;text-decoration:none;border-radius:6px}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn{
+  width:100%;height:54px;border:0;border-radius:16px;cursor:pointer;
+  font:inherit;font-weight:800;font-size:1rem;letter-spacing:.01em;
+  background:var(--accent);color:var(--on-accent);
+  box-shadow:var(--raise-sm);transition:box-shadow .15s,transform .15s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0);box-shadow:inset 4px 4px 9px rgba(0,0,0,.28),inset -4px -4px 9px rgba(255,255,255,.18)}
+.divider{display:flex;align-items:center;gap:14px;margin:26px 0 20px;color:var(--muted);font-size:.8rem;font-weight:600}
+.divider::before,.divider::after{content:"";flex:1;height:4px;border-radius:4px;background:var(--bg);box-shadow:var(--inset)}
+.social{display:flex;justify-content:center;gap:18px}
+.social button{
+  width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--bg);color:var(--ink);box-shadow:var(--raise-sm);transition:box-shadow .15s;
+}
+.social button:active{box-shadow:var(--inset)}
+.social svg{width:22px;height:22px}
+.foot{margin:26px 0 0;text-align:center;font-size:.92rem;color:var(--muted)}
+@media (max-width:420px){.card{padding:32px 22px 26px;border-radius:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="badge"><img src="data:image/png;base64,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" alt="Tisola logo" width="66" height="52"></div>
+  <p class="team">Team Tisola</p>
+  <h1>Welcome back</h1>
+  <p class="sub">Sign in to continue to your account</p>
+
+  <form onsubmit="return false" novalidate>
+    <div class="field">
+      <label class="t" for="email">Email</label>
+      <div class="input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></svg>
+        <input id="email" type="email" name="email" autocomplete="email" placeholder="you@example.com">
+      </div>
+    </div>
+    <div class="field">
+      <label class="t" for="password">Password</label>
+      <div class="input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3M14 9l2 2"/></svg>
+        <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password">
+      </div>
+    </div>
+    <div class="row">
+      <label class="check">
+        <input type="checkbox" name="remember">
+        <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+        Remember me
+      </label>
+      <a href="#forgot">Forgot password?</a>
+    </div>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+
+  <div class="divider">or continue with</div>
+  <div class="social">
+    <button type="button" aria-label="Continue with Google"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12h-8"/><path d="M19.2 8A8 8 0 1 0 20 12"/></svg></button>
+    <button type="button" aria-label="Continue with Apple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2-2-6-1-6 3 0 4 3 9 6 9s6-5 6-9c0-4-4-5-6-3Z"/><path d="M12 7c0-2 1-3 3-4"/></svg></button>
+    <button type="button" aria-label="Continue with GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3a3 3 0 0 0-1-2c3 0 6-1.500 6-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12 12 0 0 0-6.200 0C6.500 2.800 5.400 3.100 5.400 3.100a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.500c0 4.600 3 6 6 6a3 3 0 0 0-1 2v3"/></svg></button>
+  </div>
+  <p class="foot">Don’t have an account? <a href="#signup">Create one</a></p>
+</main>
+</body>
+</html>
