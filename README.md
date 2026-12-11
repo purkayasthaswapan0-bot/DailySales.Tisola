@@ -1,35 +1,25 @@
 # Tisola Daily Sales
 
-A daily sales register for Team Tisola. A single-file web app (`index.html`: HTML, CSS and vanilla JavaScript) that records sales, tracks payments and party-wise balances, and keeps its data in a Google Sheet.
+A daily sales register for Team Tisola. This hosted edition keeps the existing sales screens and uses **Supabase Auth + Supabase Postgres** for secure sign-in and shared cloud records. It no longer requires Claude artifact capabilities.
 
 ## Features
+- Record, edit and delete sales; daily logs and party balances
+- Summary charts, totals and product/channel reports
+- Admin-only Users, History and Products tabs
+- Supabase authenticated login and shared sales data with row-level security
+- Excel workbook download generated in the browser using SheetJS
+- Admin user creation through a Supabase Edge Function
 
-- **Add sale:** entry number (auto, unique), date, customer name, mobile (optional), address (optional), product with UQC, quantity, unit price, cash and UPI received, remaining balance, channel (Online/Offline) and notes
-- **Daily log:** view, edit and delete by date. Every edit or delete is recorded with the previous and the new entry
-- **Summary:** today / 7 days / month totals, balance due **by party**, 14-day chart, top products and channels
-- **Export:** Excel workbook with a Sales sheet and a Party balance sheet
-- **Sign-in:** login IDs from the `Users` sheet, with an admin role
-- **Admin tabs:** Users, History (audit trail), Products (name + UQC)
-- **Google Sheets sync** (see below)
+## Hosting
+Follow [HOSTING.md](./HOSTING.md) to create/configure Supabase, run the SQL schema, deploy the account creation function, set the public URL/key, and host this repository on GitHub Pages or Netlify.
 
-## How it runs
+## Repository files
+- `index.html`: existing sales app, updated for Supabase auth, database sync and browser Excel download
+- `supabase-config.js`: public Supabase project URL and anon key placeholders
+- `supabase-runtime.js`: data adapter for shared records and protected admin tabs
+- `supabase/schema.sql`: database tables, trigger and RLS policies
+- `supabase/functions/create-user/index.ts`: admin-only user creation function
+- `HOSTING.md`: setup and deployment instructions
 
-The app is published as a Claude artifact. Sign-in, Google Sheets sync and the Excel download use the Claude artifact runtime (`window.claude`, the `mcp` and `downloads` capabilities), so those features work when the page is opened through claude.ai. Opened as a plain local file, the app falls back to browser storage only and sign-in is unavailable.
-
-To host it elsewhere you would replace the Sheets calls in `index.html` (search for `callTool`) with calls to your own backend or the Google Sheets API.
-
-## Google Sheet structure
-
-See [docs/google-sheet-structure.md](docs/google-sheet-structure.md). Set the spreadsheet ID in `index.html` (`SHEET`, defined twice: in the sign-in script and in the sync section).
-
-## Security notes
-
-- Passwords are checked in the browser against the `Users` sheet. Anyone who can open the sheet can read or edit it. This is a convenience sign-in, not strong security.
-- Keep the Google Sheet shared only with the people who need it.
-- Do not commit passwords or private keys to this repository.
-
-## Files
-
-- `index.html`: the app
-- `docs/google-sheet-structure.md`: sheet tabs and columns
-- `docs/neumorphic-login-design.html`: standalone design of the login screen
+## Important
+Do not put a Supabase `service_role` key in frontend files or commit it to GitHub. Only the public anon key belongs in `supabase-config.js`; the service role key must be stored as an Edge Function secret. Existing Google Sheet and browser-local data are not imported automatically; see HOSTING.md.
