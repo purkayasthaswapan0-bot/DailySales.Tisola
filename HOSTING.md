@@ -5,16 +5,16 @@ This version replaces Claude artifact-only sign-in, Google Sheets MCP sync and C
 1. Create a project at https://supabase.com.
 2. In SQL Editor, run `supabase/schema.sql`.
 3. Copy the project URL and **anon/public key** into `supabase-config.js`. Do not use the service_role key in browser code.
-4. In Authentication settings, turn off email confirmations (the app uses internal login IDs ending in `@tisola.local`, not real email addresses).
-5. Deploy the account-creation Edge Function: install Supabase CLI, login, link this project, then run `supabase functions deploy create-user`. Set the function secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
-6. Create the first admin user in Supabase Dashboard > Authentication > Users. Use email `admin@tisola.local`, set a password, and user metadata `login_id=admin`, `display_name=Administrator`. Then run:
+4. In Supabase Dashboard > Authentication > Providers, enable **GitHub**. Create a GitHub OAuth App in GitHub Settings > Developer settings > OAuth Apps. Set its callback URL to the Supabase Auth callback shown in the provider setup (usually `https://YOUR-PROJECT.supabase.co/auth/v1/callback`), then paste the GitHub Client ID and Client Secret into Supabase. Add your hosted app URL (and local test URL if needed) to Supabase Authentication > URL Configuration > Redirect URLs.
+5. GitHub OAuth users get a default `user` profile from the database trigger. To restrict access, delete or set `active=false` on unwanted profiles after they first sign in.
+6. To make your GitHub account an admin, let it sign in once, then run this SQL using the login ID shown in `user_profiles`:
 ```sql
-update public.user_profiles set role='admin' where login_id='admin';
+update public.user_profiles set role='admin' where login_id='YOUR_GITHUB_LOGIN_ID';
 ```
 7. Host the repository with GitHub Pages or Netlify. Publish the repo root; `index.html` is the entry point.
 
 ## Login and data
-- Sign in using the Login ID (not email) and password.
+- Sign in using **Continue with GitHub** (OAuth). Supabase stores the account profile and app role.
 - All authenticated staff share sales entries; admin-only sheet tabs are protected by database RLS.
 - Admin can create user accounts via the deployed Edge Function.
 - Excel export is generated in-browser with SheetJS and no Claude download permission.
