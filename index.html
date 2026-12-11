@@ -94,7 +94,9 @@ position:fixed;inset:0;z-index:50;overflow:auto;display:grid;place-items:center;
 html:not([data-auth="1"]) #app{display:none}
 html[data-auth="1"] #gate{display:none}
 </style>
-<script>try{var v=localStorage.getItem("tisola:auth")||sessionStorage.getItem("tisola:auth"),o=v&&JSON.parse(v);if(o&&o.id&&(!o.exp||o.exp>Date.now()))document.documentElement.dataset.auth="1"}catch(e){}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script src="./supabase-runtime.js"></script>
 </head>
 <body>
 <div id="gate"><form id="gform" class="gcard" novalidate>
@@ -118,37 +120,15 @@ html[data-auth="1"] #gate{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 (function(){
-var K="tisola:auth",SHEET="1YK2v3VMZAjMJwOR0hbkmb1-PMtoePuwRSCJhdSj2g5c",root=document.documentElement,cbs=[],authed=false,cur=null;
-function saved(){try{var v=localStorage.getItem(K)||sessionStorage.getItem(K),o=v&&JSON.parse(v);return o&&o.id&&(!o.exp||o.exp>Date.now())?o:null}catch(e){return null}}
-function enter(o){authed=true;cur=o;root.dataset.auth="1";var w=document.getElementById("who");if(w)w.textContent="Signed in as "+o.name+(o.role==="admin"?" (admin)":"");cbs.splice(0).forEach(function(f){f()})}
-function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
-function hashPw(id,pw){return sha(String(id).trim().toLowerCase()+":"+pw)}
-window.tisolaAuth={ready:function(f){authed?f():cbs.push(f)},user:function(){return cur},hashPw:hashPw};
-var o=saved();if(o)enter(o);
+var root=document.documentElement,cbs=[],cur=null,readyDone=false;
+function enter(o){cur=o;root.dataset.auth="1";var w=document.getElementById("who");if(w)w.textContent="Signed in as "+o.name+(o.role==="admin"?" (admin)":"");if(!readyDone){readyDone=true;cbs.splice(0).forEach(function(fn){fn()})}}
+window.tisolaAuth={ready:function(fn){readyDone?fn():cbs.push(fn)},user:function(){return cur},hashPw:function(){return Promise.resolve("")}};
 var f=document.getElementById("gform"),err=document.getElementById("gerr"),btn=f.querySelector(".gbtn");
 function fail(m){err.textContent=m;btn.disabled=false}
-f.addEventListener("submit",function(e){
-  e.preventDefault();var id=f.gid.value.trim().toLowerCase(),pw=f.gpass.value;
-  if(!id||!pw){err.textContent="Enter your login ID and password.";return}
-  if(!(window.crypto&&crypto.subtle)){err.textContent="Sign-in is not supported in this browser.";return}
-  if(!(window.claude&&claude.use)){err.textContent="Sign-in needs Google Sheets, which works when this page is opened in claude.ai.";return}
-  btn.disabled=true;err.textContent="Checking…";
-  claude.use("mcp").then(function(mcp){
-    if(!mcp){fail("Sign-in needs Google Sheets, which works when this page is opened in claude.ai.");return}
-    return mcp.callTool("Google Sheets","get_values",{spreadsheetId:SHEET,range:"Users!A1:F500"},{cache:false}).then(function(res){
-      var p=res&&res.payload;if(p&&p.content&&typeof p.content==="object"&&!Array.isArray(p.content))p=p.content;
-      if(!p||typeof p!=="object"||(p.values===undefined&&p.range===undefined)){fail("The Users sheet returned data in an unexpected format.");return}
-      var row=(p.values||[]).slice(1).filter(function(r){return String(r[0]||"").trim().toLowerCase()===id})[0];
-      return hashPw(id,pw).then(function(h){
-        var st0=row?String(row[2]||"").trim():"";if(!row||(/^[0-9a-f]{64}$/i.test(st0)?st0.toLowerCase()!==h:st0!==pw)||String(row[4]||"").trim().toLowerCase()!=="yes"){fail("Wrong login ID or password, or the account is inactive.");f.gpass.value="";return}
-        var rec={id:id,name:String(row[1]||id),role:String(row[3]||"user").trim().toLowerCase()==="admin"?"admin":"user",exp:f.gremember.checked?Date.now()+2592000000:0};
-        try{(rec.exp?localStorage:sessionStorage).setItem(K,JSON.stringify(rec))}catch(x){}
-        err.textContent="";btn.disabled=false;f.gpass.value="";enter(rec);
-      });
-    });
-  }).catch(function(e){var c=e&&e.code;fail(c==="needs_reauth"||c==="server_not_connected"?"Connect Google Sheets in claude.ai Settings, Connectors, then try again.":(c==="approval_required"||c==="consent_required"||c==="not_in_manifest")?"Google Sheets access was not allowed for this page. Allow it and try again.":"Could not read the Users sheet. Check your connection and try again.")});
-});
-document.addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.act==="signout"){try{localStorage.removeItem(K);sessionStorage.removeItem(K)}catch(x){}location.reload()}});
+function profile(user){return window.tisolaSupabase.from("user_profiles").select("login_id,display_name,role,active").eq("user_id",user.id).single().then(function(r){if(r.error||!r.data||!r.data.active)throw new Error("This account is inactive or has no profile.");enter({id:r.data.login_id,name:r.data.display_name||r.data.login_id,role:r.data.role||"user"});});}
+if(window.tisolaSupabase)window.tisolaSupabase.auth.getSession().then(function(r){if(r.data.session)return profile(r.data.session.user)}).catch(function(){});
+f.addEventListener("submit",function(e){e.preventDefault();var id=f.gid.value.trim().toLowerCase(),pw=f.gpass.value;if(!id||!pw){err.textContent="Enter your login ID and password.";return}if(!window.tisolaSupabase){fail(window.tisolaBackendError||"Configure Supabase URL and anon key in supabase-config.js.");return}btn.disabled=true;err.textContent="Signing in…";window.tisolaSupabase.auth.signInWithPassword({email:id+"@tisola.local",password:pw}).then(function(r){if(r.error)throw r.error;return profile(r.data.user)}).then(function(){err.textContent="";btn.disabled=false;f.gpass.value=""}).catch(function(x){window.tisolaSupabase.auth.signOut();fail(x&&x.message==="Invalid login credentials"?"Incorrect Login ID or password.":(x&&x.message||"Could not sign in."));f.gpass.value=""});});
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.act==="signout"){if(window.tisolaSupabase)window.tisolaSupabase.auth.signOut().finally(function(){location.reload()});else location.reload()}});
 })();
 </script>
 <script>
@@ -209,7 +189,7 @@ function exportXlsx(){
   var ps=XLSX.utils.aoa_to_sheet(pa);ps["!cols"]=[{wch:26},{wch:14},{wch:8},{wch:16},{wch:16},{wch:18},{wch:12}];
   XLSX.utils.book_append_sheet(wb,ps,"Party balance");
   var buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
-  dl.save({filename:"sales-"+today()+".xlsx",data:new Blob([buf])}).then(function(){msg.textContent="Saved."}).catch(function(e){msg.textContent=e&&e.code==="declined"?"":"Could not save the file."});
+  XLSX.writeFile(wb,"sales-"+today()+".xlsx");msg.textContent="Excel file downloaded.";
 }
 /* ---------- state ---------- */
 var st={tab:"add",logDate:today(),editId:null,confirmId:null,saved:false,keepDate:today(),keepChannel:""};
@@ -302,7 +282,7 @@ function partySection(all){
 }
 function vExport(all){
   return '<div class="stack"><p>Download every sale as an Excel workbook (.xlsx) with a Sales sheet and a Party balance sheet. The Total column is a formula, so it updates if you change a quantity or price. '+all.length+(all.length===1?" sale":" sales")+" included.</p>"+
-    '<div class="bar"><button class="btn" data-act="xlsx"'+(all.length&&dl?"":" disabled")+'>Download Excel file</button><span class="ok" id="msg" role="status"></span></div>'+
+    '<div class="bar"><button class="btn" data-act="xlsx"'+(all.length&&window.XLSX?"":" disabled")+'>Download Excel file</button><span class="ok" id="msg" role="status"></span></div>'+
     (dlChecked&&!dl?'<p class="err">Downloads are not available in this view. Open the page in claude.ai to export.</p>':"")+'</div>';
 }
 function render(){
@@ -315,12 +295,12 @@ function uniq(a){return a.filter(function(v,i){return v&&a.indexOf(v)===i}).sort
 /* ---------- Google Sheets sync (sheet is shared record, browser copy is the fallback) ---------- */
 var SHEET="1YK2v3VMZAjMJwOR0hbkmb1-PMtoePuwRSCJhdSj2g5c",SRV="Google Sheets",DIRTY="daily-sales:dirty",SYNCED="daily-sales:synced",CNT="daily-sales:rows";
 var HEADER=["Entry no.","Date","Customer name","Product","Quantity","Unit price (INR)","Total (INR)","Channel","Notes","ID","Created","Updated","Mobile","Cash received (INR)","UPI received (INR)","Balance (INR)","UQC","Address"];
-var mcp=null,sync={state:"checking",msg:"",at:""},pushTimer=null,pushing=false,pushAgain=false;
+var mcp=window.tisolaSheets||null,sync={state:"checking",msg:"",at:""},pushTimer=null,pushing=false,pushAgain=false;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function syncHtml(){
-  var t={checking:"Connecting to Google Sheets…",pending:"Changes waiting to sync…",syncing:"Syncing with Google Sheets…",synced:"Synced with Google Sheets"+(sync.at?" at "+sync.at:""),
-    unavailable:"Google Sheets sync is not available in this view, so entries are saved on this device only. Open the page in claude.ai to sync.",error:sync.msg}[sync.state]||"";
+  var t={checking:"Connecting to shared cloud database…",pending:"Changes waiting to sync…",syncing:"Syncing shared database…",synced:"Cloud data synced"+(sync.at?" at "+sync.at:""),
+    unavailable:"Supabase is not configured. Data is stored only on this device.",error:sync.msg}[sync.state]||"";
   var btn=(sync.state==="error"||sync.state==="synced"||sync.state==="pending")?' <button class="link" data-act="sync">Sync now</button>':"";
   return '<span'+(sync.state==="error"?' class="err"':"")+'>'+esc(t)+'</span>'+btn;
 }
@@ -389,8 +369,7 @@ function doPull(){
 function startSync(){if(lsGet(DIRTY)==="1")runPush();else doPull()}
 function initSync(){
   setSync("checking");
-  if(!(window.claude&&claude.use)){setSync("unavailable");return}
-  claude.use("mcp").then(function(m){mcp=m||null;if(!mcp){setSync("unavailable");return}startSync();pushAudit();loadProducts()}).catch(function(){setSync("unavailable")});
+  mcp=window.tisolaSheets||null;if(!mcp){setSync("unavailable",window.tisolaBackendError||"Configure Supabase to enable shared cloud data.");return}startSync();pushAudit();loadProducts();
 }
 /* ---------- Users: login IDs live on the "Users" tab of the Google Sheet ---------- */
 var us={rows:null,err:"",msg:"",busy:false};
@@ -572,7 +551,7 @@ document.addEventListener("click",function(e){
   else if(a==="del-no")st.confirmId=null;
   else if(a==="del-yes"){var old=data.getSales().filter(function(x){return x.id===id})[0];data.deleteSale(id);if(old)logAudit("Deleted",old,null);st.confirmId=null}
   else if(a==="seed")data.seed();
-  else if(a==="xlsx"){if(dl&&window.XLSX)exportXlsx();return}
+  else if(a==="xlsx"){if(window.XLSX)exportXlsx();return}
   else if(a==="sync"){if(mcp)startSync();return}
   else if(a==="ptoggle"){editProduct(Number(b.dataset.row),b.dataset.name,"C",b.dataset.active==="1"?"No":"Yes");return}
   else if(a==="utoggle"){toggleUser(Number(b.dataset.row),b.dataset.uid,b.dataset.active==="1"?"No":"Yes");return}
@@ -614,7 +593,7 @@ document.addEventListener("submit",function(e){
   else{var ns=data.addSale(rec);st.lastEntry=ns.entryNo;st.keepDate=rec.date;st.keepChannel=rec.channel;st.saved=true;render();var pi=document.querySelector('[name="product"]');if(pi)pi.focus()}
 });
 render();
-if(window.claude&&claude.use){claude.use("downloads").then(function(d){dl=d||null;dlChecked=true;if(st.tab==="export")render()}).catch(function(){dlChecked=true;if(st.tab==="export")render()})}else{dlChecked=true}
+dlChecked=true;dl=true;
 window.tisolaAuth.ready(initSync);
 })();
 </script>
