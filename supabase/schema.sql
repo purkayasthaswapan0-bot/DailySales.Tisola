@@ -34,8 +34,8 @@ returns trigger language plpgsql security definer set search_path=public
 as $$
 begin
   insert into public.user_profiles(user_id,login_id,display_name,role,active)
-  values(new.id, coalesce(new.raw_user_meta_data->>'login_id',split_part(new.email,'@',1)),
-         coalesce(new.raw_user_meta_data->>'display_name',''), 'user', true)
+  values(new.id, coalesce(new.raw_user_meta_data->>'login_id', new.raw_user_meta_data->>'user_name', new.raw_user_meta_data->>'preferred_username', split_part(coalesce(new.email,''),'@',1), new.id::text),
+         coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.raw_user_meta_data->>'user_name', ''), 'user', true)
   on conflict(user_id) do update set login_id=excluded.login_id,display_name=excluded.display_name;
   return new;
 end; $$;
