@@ -406,17 +406,13 @@ function addUser(f){
   var id=f.uid.value.trim().toLowerCase(),name=f.uname.value.trim(),pw=f.upass.value,role=f.urole.value,el=f.querySelector("[data-err]");
   if(!/^[a-z0-9._-]{3,30}$/.test(id)){el.textContent="Login ID must be 3 to 30 letters, numbers, dots, dashes or underscores.";return}
   if(!name){el.textContent="Enter the person’s name.";return}
-  if(pw.length<6){el.textContent="Password must be at least 6 characters.";return}
-  if(!mcp||us.busy)return;
+  if(pw.length<8){el.textContent="Password must be at least 8 characters.";return}
+  if(!window.tisolaSupabase||us.busy)return;
   el.textContent="";us.busy=true;
-  window.tisolaAuth.hashPw(id,pw).then(function(h){
-    return readUsers().then(function(rows){
-      if(rows.some(function(u){return u.id.toLowerCase()===id}))throw{code:"dup"};
-      var n=rows.reduce(function(m,u){return Math.max(m,u.row)},1)+1;
-      return mcp.callTool(SRV,"update_values",{spreadsheetId:SHEET,range:"Users!A"+n+":F"+n,values:[[id,name,h,role,"Yes",today()]]},{cache:false});
-    });
-  }).then(function(){return readUsers()}).then(function(r){us.busy=false;us.rows=r;us.err="";us.msg="Login added: "+id;render()})
-  .catch(function(x){us.busy=false;el.textContent=x&&x.code==="dup"?"That login ID already exists.":errMsg(x)});
+  window.tisolaSupabase.functions.invoke("create-user",{body:{login_id:id,display_name:name,password:pw,role:role}})
+  .then(function(r){if(r.error)throw r.error;return readUsers()})
+  .then(function(r){us.busy=false;us.rows=r;us.err="";us.msg="Login created: "+id;render()})
+  .catch(function(x){us.busy=false;el.textContent=x&&x.message?x.message:"Could not create user. Confirm the create-user Edge Function is deployed and admin permissions are set."});
 }
 function toggleUser(row,uid,val){
   if(!mcp)return;
