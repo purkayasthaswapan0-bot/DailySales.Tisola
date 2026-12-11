@@ -411,6 +411,8 @@ function addUser(f){
   el.textContent="";us.busy=true;
   window.tisolaSupabase.functions.invoke("create-user",{body:{login_id:id,display_name:name,password:pw,role:role}})
   .then(function(r){if(r.error)throw r.error;return readUsers()})
+  .then(function(rows){var n=rows.reduce(function(m,u){return Math.max(m,u.row)},1)+1;return mcp.callTool(SRV,"update_values",{spreadsheetId:SHEET,range:"Users!A"+n+":F"+n,values:[[id,name,"",role,"Yes",today()]]},{cache:false})})
+  .then(function(){return readUsers()})
   .then(function(r){us.busy=false;us.rows=r;us.err="";us.msg="Login created: "+id;render()})
   .catch(function(x){us.busy=false;el.textContent=x&&x.message?x.message:"Could not create user. Confirm the create-user Edge Function is deployed and admin permissions are set."});
 }
